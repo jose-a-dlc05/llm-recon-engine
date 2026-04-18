@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pretend Flow Designer · tiny_ivr</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="page-header">
+      <div>
+        <h1>Pretend Flow Designer</h1>
+        <p class="lede">
+          Local stand-in for Webex Flow Designer: set variables, call
+          <code>POST /v1/reasoning/consensus</code>, map the JSON, branch like the
+          HTTP Request node.
+        </p>
+      </div>
+      <div class="presets" aria-label="Sample queries">
+        <span class="presets-label">Presets</span>
+        <button type="button" class="preset" data-preset="activate">
+          Activate card
+        </button>
+        <button type="button" class="preset" data-preset="password">
+          Password reset
+        </button>
+        <button type="button" class="preset" data-preset="unknown">
+          Unknown intent
+        </button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel" aria-labelledby="vars-heading">
+        <h2 id="vars-heading">Flow variables</h2>
+        <form id="consensus-form" class="form">
+          <label class="field field-span">
+            <span>query</span>
+            <textarea
+              id="query"
+              name="query"
+              rows="3"
+              required
+              placeholder="Caller utterance or transcript"
+            ></textarea>
+          </label>
+          <fieldset class="fieldset">
+            <legend>context</legend>
+            <label class="field">
+              <span>session_id</span>
+              <input id="session_id" name="session_id" required />
+            </label>
+            <label class="field">
+              <span>language</span>
+              <input id="language" name="language" />
+            </label>
+            <label class="field">
+              <span>ani</span>
+              <input id="ani" name="ani" />
+            </label>
+            <label class="field field-span">
+              <span>flow_name</span>
+              <input id="flow_name" name="flow_name" />
+            </label>
+          </fieldset>
+          <label class="field">
+            <span>domain</span>
+            <input id="domain" name="domain" />
+          </label>
+          <label class="field">
+            <span>risk_level</span>
+            <input id="risk_level" name="risk_level" />
+          </label>
+          <label class="field">
+            <span>required_sla_ms</span>
+            <input id="required_sla_ms" name="required_sla_ms" type="number" min="0" step="1" />
+          </label>
+          <div class="actions">
+            <button type="submit" class="btn primary">Run consensus</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel results" aria-live="polite">
+        <h2>Run output</h2>
+        <div id="error" class="banner error hidden" role="alert"></div>
+        <div id="branch" class="branch hidden">
+          <h3 class="branch-label">Branch decision</h3>
+          <p id="branch-value" class="branch-value"></p>
+          <p id="branch-detail" class="branch-detail"></p>
+        </div>
+        <div class="json-grid">
+          <div>
+            <h3>Request</h3>
+            <pre id="request-json" class="json">—</pre>
+          </div>
+          <div>
+            <h3>Response</h3>
+            <pre id="response-json" class="json">—</pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
