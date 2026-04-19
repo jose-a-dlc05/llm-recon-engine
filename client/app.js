@@ -38,26 +38,22 @@ const PRESETS = {
  */
 function decideRoute(response) {
   const reasons = [];
-
-  if (response.needs_handoff === true) {
+  if (response.needs_handoff) {
     reasons.push("needs_handoff is true");
     return { route: "TRANSFER_TO_AGENT", reasons };
   }
-
-  if (typeof response.confidence === "number" && response.confidence < 0.85) {
-    reasons.push(`confidence ${response.confidence} < 0.85`);
+  if (response.confidence < 0.85) {
+    reasons.push(`confidence ${response.confidence} is below 0.85`);
     return { route: "TRANSFER_TO_AGENT", reasons };
   }
-
-  if (
-    typeof response.disagreement_score === "number" &&
-    response.disagreement_score > 0.2
-  ) {
-    reasons.push(`disagreement_score ${response.disagreement_score} > 0.20`);
+  if (response.disagreement_score > 0.2) {
+    reasons.push(
+      `disagreement_score ${response.disagreement_score} is above 0.2`,
+    );
     return { route: "TRANSFER_TO_AGENT", reasons };
   }
-
-  return { route: "SELF_SERVICE", reasons: ["thresholds satisfied"] };
+  reasons.push("confidence and disagreement within self-service thresholds");
+  return { route: "SELF_SERVICE", reasons };
 }
 
 function readForm() {
@@ -150,41 +146,43 @@ document.querySelectorAll("[data-preset]").forEach((btn) => {
   });
 });
 
-document.getElementById("consensus-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  setError("");
+document
+  .getElementById("consensus-form")
+  .addEventListener("submit", async (e) => {
+    e.preventDefault();
+    setError("");
 
-  const form = readForm();
-  const payload = buildPayload(form);
+    const form = readForm();
+    const payload = buildPayload(form);
 
-  document.getElementById("request-json").textContent = formatJson(payload);
-  document.getElementById("response-json").textContent = "…";
+    document.getElementById("request-json").textContent = formatJson(payload);
+    document.getElementById("response-json").textContent = "…";
 
-  try {
-    const res = await fetch("/v1/reasoning/consensus", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    try {
+      const res = await fetch("/v1/reasoning/consensus", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
 
-    const data = await res.json().catch(() => ({}));
+      const data = await res.json().catch(() => ({}));
 
-    document.getElementById("response-json").textContent = formatJson(data);
+      document.getElementById("response-json").textContent = formatJson(data);
 
-    if (!res.ok) {
+      if (!res.ok) {
+        document.getElementById("branch").classList.add("hidden");
+        setError(data.error ?? `HTTP ${res.status}`);
+        return;
+      }
+
+      const { route, reasons } = decideRoute(data);
+      renderBranch(route, reasons, data);
+    } catch (err) {
+      document.getElementById("response-json").textContent = "—";
       document.getElementById("branch").classList.add("hidden");
-      setError(data.error ?? `HTTP ${res.status}`);
-      return;
+      setError(err instanceof Error ? err.message : String(err));
     }
-
-    const { route, reasons } = decideRoute(data);
-    renderBranch(route, reasons, data);
-  } catch (err) {
-    document.getElementById("response-json").textContent = "—";
-    document.getElementById("branch").classList.add("hidden");
-    setError(err instanceof Error ? err.message : String(err));
-  }
-});
+  });
 
 applyPreset("activate");
 setError("");

@@ -1,3 +1,4 @@
+import "dotenv/config";
 import path from "node:path";
 import express from "express";
 import type { Request, Response } from "express";
@@ -140,7 +141,9 @@ async function handleConsensus(
 
     const data: unknown = await upstream.json().catch(() => ({}));
     console.log("Returning response (upstream):", data);
-    res.status(upstream.status).json(data as ConsensusResponse | { error: string });
+    res
+      .status(upstream.status)
+      .json(data as ConsensusResponse | { error: string });
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") {
       res.status(504).json({ error: "Upstream request timed out" });
